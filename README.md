@@ -46,7 +46,7 @@ Mojo has no package registry the demos can pin to, the way the Rust demos pin `d
 STRATA_MOJO_VERSION = "v0.6.0"
 ```
 
-`scripts/engine.sh` clones that tag once into `.strata-mojo/<tag>/`, which git ignores, and `pixi run demo` compiles each demo with it on the import path (`mojo run -I .strata-mojo/v0.6.0 ...`). It clones from:
+`scripts/engine.sh` clones that tag once into `.strata-mojo/<tag>/`, which git ignores, and `pixi run demo` builds each demo with it on the import path (`mojo build -I .strata-mojo/v0.6.0 ...`), then runs it. It clones from:
 
 1. `STRATA_MOJO_REPO`, if it is set;
 2. otherwise `../strata-mojo`, if that checkout is beside this repo (run `git fetch --tags` in it first);
