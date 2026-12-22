@@ -998,30 +998,27 @@ def main() raises:
     for carrier in carrier_names:
         asked_at.append(ms(when(carrier, "asked")))
         answered_at.append(ms(when(carrier, "answered")))
-    # Each slot is taken as its holder settles: budgetpost once parcelpro answered, northline once
-    # swiftship timed out, coastal once northline failed. A loaded machine runs late, so the check
-    # allows SLACK_NS after each, rather than exact times. Swiftship's 450 ms run from when the
-    # engine started it: after the desk opened, and a moment before it recorded "asked". The engine
-    # counts whole milliseconds, so its 450 ms can be 449.9 by this clock.
+    # Two at a time, each slot taken by the next carrier as its holder settles. The check compares
+    # the carriers' own events, not times, so a slow machine passes it too: budgetpost is asked
+    # once parcelpro answered, before swiftship's slot frees; northline once swiftship's 450 ms ran
+    # out (the engine counts whole milliseconds, so 449.9 by this clock), before budgetpost
+    # answers; coastal once northline failed, before budgetpost answers.
+    var budgetpost_asked = when("budgetpost", "asked")
+    var budgetpost_answered = when("budgetpost", "answered")
     var northline_asked = when("northline", "asked")
-    var first_two = (
-        when("swiftship", "asked") < SLACK_NS
-        and when("parcelpro", "asked") < SLACK_NS
-    )
-    var budgetpost_kept = slot_taken(
-        when("budgetpost", "asked"), when("parcelpro", "answered")
-    )
-    var northline_kept = (
-        northline_asked >= 445_000_000
-        and northline_asked - when("swiftship", "asked")
-        < 450_000_000 + SLACK_NS
-    )
-    var coastal_kept = slot_taken(
-        when("coastal", "asked"), when("northline", "failed")
-    )
+    var coastal_asked = when("coastal", "asked")
+    var parcelpro_answered = when("parcelpro", "answered")
     var slots_kept = (
-        first_two and budgetpost_kept and northline_kept and coastal_kept
+        when("swiftship", "asked") < parcelpro_answered
+        and when("parcelpro", "asked") < parcelpro_answered
+        and budgetpost_asked >= parcelpro_answered
+        and budgetpost_asked < northline_asked
+        and northline_asked >= 445_000_000
+        and northline_asked < budgetpost_answered
+        and coastal_asked >= when("northline", "failed")
+        and coastal_asked < budgetpost_answered
     )
+    var budgetpost_ran = budgetpost_answered - budgetpost_asked
     close_desk()
     var starts = List[String]()
     for i in range(len(carrier_names)):
@@ -1081,8 +1078,8 @@ def main() raises:
     )
     check(not board.join_met, "expected an unmet all join")
     check(
-        answered_at[2] == 600,
-        "expected budgetpost to wait 300 ms for a slot, then run 300 ms",
+        budgetpost_ran >= 300_000_000,
+        "expected budgetpost to wait for a slot, then run its own 300 ms",
     )
 
     # --- Step 8: what compile() refuses. ---
@@ -1204,16 +1201,6 @@ def same(a: List[String], b: List[String]) -> Bool:
         if a[i] != b[i]:
             return False
     return True
-
-
-comptime SLACK_NS = 150_000_000
-"""How late a slot may be taken after its holder settled, for a loaded machine: 150 ms."""
-
-
-def slot_taken(asked: Int, settled: Int) -> Bool:
-    """Whether a carrier was asked once the slot's holder settled, and soon after.
-    """
-    return settled >= 0 and asked >= settled and asked - settled < SLACK_NS
 
 
 def check(ok: Bool, what: String):

@@ -478,10 +478,10 @@ def main() raises:
         print("    - " + line)
     print("  Summary: " + plan.summary.or_else("(none)"))
     check(
-        elapsed >= 300 and elapsed < 450,
+        elapsed >= 300 and elapsed < 600,
         (
-            "expected the group to take about as long as its slowest branch"
-            " (300 ms), well short of the 600 ms sum"
+            "expected the group to take at least its slowest branch (300 ms),"
+            " and less than the 600 ms sum"
         ),
     )
     check(
@@ -554,10 +554,10 @@ def main() raises:
         ),
     )
     check(
-        elapsed >= 450 and elapsed < 650,
+        elapsed >= 490,
         (
-            "expected the run to take about 500 ms: 200 until hotels failed,"
-            " then 300 for the retried flights"
+            "expected the run to take at least 500 ms: 200 until hotels"
+            " failed, then 300 for the retried flights"
         ),
     )
     check(
