@@ -1,0 +1,9 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Mojo sources and shell scripts stay LF, whatever the Git settings of the machine that checks them out.
+*.mojo text eol=lf
+*.sh text eol=lf
+
+# pixi's lock file is generated: don't try to merge it, and fold it away in diffs on GitHub.
+pixi.lock merge=binary linguist-language=YAML linguist-generated=true

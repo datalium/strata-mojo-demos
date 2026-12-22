@@ -1,0 +1,17 @@
+# pixi environments (kept outside the tree with detached-environments, but not every machine does)
+.pixi/
+
+# The strata-mojo engine, fetched at the pinned tag by scripts/engine.sh
+.strata-mojo/
+
+# Build output
+build/
+*.mojopkg
+
+# Claude Code's notes for one machine
+CLAUDE.local.md
+
+# Editors and OS (VS Code's settings hold this machine's path to the engine: see README.md)
+.vscode/settings.json
+.DS_Store
+.idea/

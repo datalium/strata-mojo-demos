@@ -1,0 +1,4 @@
+# The runs `pixi run demo` makes of this demo: Mojo freezes, then Mojo resumes, through the default
+# file. For a hand-off between runtimes, run each step yourself (README.md).
+freeze
+resume
