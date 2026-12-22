@@ -998,6 +998,30 @@ def main() raises:
     for carrier in carrier_names:
         asked_at.append(ms(when(carrier, "asked")))
         answered_at.append(ms(when(carrier, "answered")))
+    # Each slot is taken as its holder settles: budgetpost once parcelpro answered, northline once
+    # swiftship timed out, coastal once northline failed. A loaded machine runs late, so the check
+    # allows SLACK_NS after each, rather than exact times. Swiftship's 450 ms run from when the
+    # engine started it: after the desk opened, and a moment before it recorded "asked". The engine
+    # counts whole milliseconds, so its 450 ms can be 449.9 by this clock.
+    var northline_asked = when("northline", "asked")
+    var first_two = (
+        when("swiftship", "asked") < SLACK_NS
+        and when("parcelpro", "asked") < SLACK_NS
+    )
+    var budgetpost_kept = slot_taken(
+        when("budgetpost", "asked"), when("parcelpro", "answered")
+    )
+    var northline_kept = (
+        northline_asked >= 445_000_000
+        and northline_asked - when("swiftship", "asked")
+        < 450_000_000 + SLACK_NS
+    )
+    var coastal_kept = slot_taken(
+        when("coastal", "asked"), when("northline", "failed")
+    )
+    var slots_kept = (
+        first_two and budgetpost_kept and northline_kept and coastal_kept
+    )
     close_desk()
     var starts = List[String]()
     for i in range(len(carrier_names)):
@@ -1028,7 +1052,7 @@ def main() raises:
         " for the wait."
     )
     check(
-        same_ints(asked_at, [0, 0, 300, 450, 450]),
+        slots_kept,
         "expected two carriers at a time, each slot taken as one settled",
     )
     check(
@@ -1182,13 +1206,14 @@ def same(a: List[String], b: List[String]) -> Bool:
     return True
 
 
-def same_ints(a: List[Int], b: List[Int]) -> Bool:
-    if len(a) != len(b):
-        return False
-    for i in range(len(a)):
-        if a[i] != b[i]:
-            return False
-    return True
+comptime SLACK_NS = 150_000_000
+"""How late a slot may be taken after its holder settled, for a loaded machine: 150 ms."""
+
+
+def slot_taken(asked: Int, settled: Int) -> Bool:
+    """Whether a carrier was asked once the slot's holder settled, and soon after.
+    """
+    return settled >= 0 and asked >= settled and asked - settled < SLACK_NS
 
 
 def check(ok: Bool, what: String):
