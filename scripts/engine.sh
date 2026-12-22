@@ -4,7 +4,7 @@
 # - STRATA_MOJO_PATH set: that checkout, as it is. For trying the demos against an unreleased
 #   change in the engine. Don't commit anything that depends on it.
 # - Otherwise: the tag pixi.toml pins (STRATA_MOJO_VERSION), cloned once into .strata-mojo/<tag>.
-#   It is cloned from STRATA_MOJO_REPO if set, else from ../strata-mojo-preview if that checkout
+#   It is cloned from STRATA_MOJO_REPO if set, else from ../strata-mojo if that checkout
 #   is beside this repo, else from GitHub.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,10 +24,10 @@ target=".strata-mojo/$version"
 if [ ! -d "$target/strata" ]; then
   source="${STRATA_MOJO_REPO:-}"
   if [ -z "$source" ]; then
-    if [ -d ../strata-mojo-preview/.git ]; then
-      source="file://$(cd ../strata-mojo-preview && pwd)"
+    if [ -d ../strata-mojo/.git ]; then
+      source="file://$(cd ../strata-mojo && pwd)"
     else
-      source="https://github.com/datalium/strata-mojo-preview.git"
+      source="https://github.com/datalium/strata-mojo.git"
     fi
   fi
   echo "Fetching strata-mojo $version from $source" >&2

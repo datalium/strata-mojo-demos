@@ -1,0 +1,15 @@
+# Weekly updates of the GitHub Actions CI uses, in one grouped PR. Mojo and SQLite are pinned in
+# pixi.toml and pixi.lock, which Dependabot doesn't read: moving to a new Mojo is its own change.
+# Major versions are skipped; security updates are not affected by either setting.
+version: 2
+updates:
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: weekly
+      groups:
+          github-actions:
+              patterns: ['*']
+      ignore:
+          - dependency-name: '*'
+            update-types: ['version-update:semver-major']
