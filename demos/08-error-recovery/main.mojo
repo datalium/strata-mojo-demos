@@ -300,15 +300,6 @@ def format_waits(gaps: List[Int]) -> String:
     return out^
 
 
-def same(a: List[Int], b: List[Int]) -> Bool:
-    if len(a) != len(b):
-        return False
-    for i in range(len(a)):
-        if a[i] != b[i]:
-            return False
-    return True
-
-
 def checkpoint_status(
     store: SqliteCheckpointStore, thread_id: String
 ) raises -> String:
@@ -385,7 +376,17 @@ def main() raises:
         and state.receipt_id.or_else(String()) == "RCPT-ord-1001-3",
         "expected the third attempt to succeed with its own reservation",
     )
-    check(same(gaps, [200, 400]), "expected 200 ms, then 400 ms")
+    # A wait never ends early, and a busy machine makes it longer (CI's macOS runner has
+    # measured 300 for 200), so each wait is bounded from below, and from above only enough to
+    # tell a doubling backoff from one that doesn't double.
+    check(
+        len(gaps) == 2
+        and gaps[0] >= 200
+        and gaps[0] < 400
+        and gaps[1] >= 400
+        and gaps[1] < 800,
+        "expected 200 ms, then 400 ms",
+    )
     check(
         took_ms >= 600, "expected the run to take at least the 600 ms of waits"
     )
@@ -424,7 +425,14 @@ def main() raises:
         + ("true" if state.confirmed else "false")
         + "): the fallback ran on the state from before ChargePayment."
     )
-    check(same(gaps, [2000, 2000]), "expected the hint, capped at 2 s, twice")
+    check(
+        len(gaps) == 2
+        and gaps[0] >= 2000
+        and gaps[0] < 4000
+        and gaps[1] >= 2000
+        and gaps[1] < 4000,
+        "expected the hint, capped at 2 s, twice",
+    )
     check(
         state.payment_status == "manual_review"
         and not state.receipt_id
