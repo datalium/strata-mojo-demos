@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+    - name: A bug in the Mojo engine
+      url: https://github.com/datalium/strata-mojo/issues/new/choose
+      about: Report a bug in the engine itself in datalium/strata-mojo.
+    - name: A bug in Strata itself
+      url: https://github.com/datalium/strata/issues/new/choose
+      about: Report bugs and feature requests for the Rust and .NET framework in datalium/strata.
+    - name: Question or idea
+      url: https://github.com/datalium/strata/discussions
+      about: Ask a question or share an idea in the Strata discussions.
+    - name: Security issue
+      url: https://github.com/datalium/strata-mojo-demos/security/advisories/new
+      about: Report a vulnerability privately. Please don't open a public issue.

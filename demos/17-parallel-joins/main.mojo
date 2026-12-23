@@ -998,6 +998,27 @@ def main() raises:
     for carrier in carrier_names:
         asked_at.append(ms(when(carrier, "asked")))
         answered_at.append(ms(when(carrier, "answered")))
+    # Two at a time, each slot taken by the next carrier as its holder settles. The check compares
+    # the carriers' own events, not times, so a slow machine passes it too: budgetpost is asked
+    # once parcelpro answered, before swiftship's slot frees; northline once swiftship's 450 ms ran
+    # out (the engine counts whole milliseconds, so 449.9 by this clock), before budgetpost
+    # answers; coastal once northline failed, before budgetpost answers.
+    var budgetpost_asked = when("budgetpost", "asked")
+    var budgetpost_answered = when("budgetpost", "answered")
+    var northline_asked = when("northline", "asked")
+    var coastal_asked = when("coastal", "asked")
+    var parcelpro_answered = when("parcelpro", "answered")
+    var slots_kept = (
+        when("swiftship", "asked") < parcelpro_answered
+        and when("parcelpro", "asked") < parcelpro_answered
+        and budgetpost_asked >= parcelpro_answered
+        and budgetpost_asked < northline_asked
+        and northline_asked >= 445_000_000
+        and northline_asked < budgetpost_answered
+        and coastal_asked >= when("northline", "failed")
+        and coastal_asked < budgetpost_answered
+    )
+    var budgetpost_ran = budgetpost_answered - budgetpost_asked
     close_desk()
     var starts = List[String]()
     for i in range(len(carrier_names)):
@@ -1028,7 +1049,7 @@ def main() raises:
         " for the wait."
     )
     check(
-        same_ints(asked_at, [0, 0, 300, 450, 450]),
+        slots_kept,
         "expected two carriers at a time, each slot taken as one settled",
     )
     check(
@@ -1057,8 +1078,8 @@ def main() raises:
     )
     check(not board.join_met, "expected an unmet all join")
     check(
-        answered_at[2] == 600,
-        "expected budgetpost to wait 300 ms for a slot, then run 300 ms",
+        budgetpost_ran >= 300_000_000,
+        "expected budgetpost to wait for a slot, then run its own 300 ms",
     )
 
     # --- Step 8: what compile() refuses. ---
@@ -1174,15 +1195,6 @@ def completed[
 
 
 def same(a: List[String], b: List[String]) -> Bool:
-    if len(a) != len(b):
-        return False
-    for i in range(len(a)):
-        if a[i] != b[i]:
-            return False
-    return True
-
-
-def same_ints(a: List[Int], b: List[Int]) -> Bool:
     if len(a) != len(b):
         return False
     for i in range(len(a)):

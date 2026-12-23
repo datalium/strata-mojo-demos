@@ -9,6 +9,10 @@
 # Each demo is one program, demos/NN-name/main.mojo, that checks its own claims and exits non-zero
 # when one is false. A demo that takes arguments lists, in its folder's `runs` file, the runs
 # `pixi run demo` makes of it when none are given: one line of arguments per run, in order.
+#
+# Each demo is built, then run, rather than `mojo run`: a demo can end while a thread the engine
+# gave up on still runs, and `mojo run` frees the compiled code under it when main returns, which
+# crashes the program after its checks passed (Mojo 1.3). A built program exits cleanly.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -49,11 +53,20 @@ if $explicit && [ ${#files[@]} -ne 1 ]; then
   exit 1
 fi
 
+bin="$(mktemp -d)"
+trap 'rm -rf "$bin"' EXIT
+
 failed=()
 for file in "${files[@]}"; do
   dir="$(dirname "$file")"
   if [ ${#files[@]} -gt 1 ]; then
     echo "=== $dir"
+  fi
+  program="$bin/$(basename "$dir")"
+  if ! mojo build -I "$engine" "$file" -o "$program"; then
+    $explicit && exit 1
+    failed+=("$dir")
+    continue
   fi
   runs=()
   if $explicit; then
@@ -69,11 +82,11 @@ for file in "${files[@]}"; do
   for run in "${runs[@]}"; do
     if $explicit; then
       # One demo, run as asked: exit with its own code (2 for a usage error, say).
-      mojo run -I "$engine" "$file" "${program_args[@]}"
+      "$program" "${program_args[@]}"
       exit $?
     else
       # shellcheck disable=SC2086 # a runs line is split into arguments on spaces
-      mojo run -I "$engine" "$file" $run || { failed+=("$dir"); break; }
+      "$program" $run || { failed+=("$dir"); break; }
     fi
   done
 done

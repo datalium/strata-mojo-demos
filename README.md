@@ -1,6 +1,6 @@
 # Datalium Strata Demos - Mojo
 
-Runnable Mojo examples for [Datalium Strata](https://github.com/datalium/strata), the type-safe agentic AI orchestration framework, built on the experimental Mojo engine [`strata-mojo-preview`](https://github.com/datalium/strata-mojo-preview) (`v0.6.0`). They are the Mojo twins of the [Rust](https://github.com/datalium/strata-demos-rust) and [.NET](https://github.com/datalium/strata-demos-dotnet) demos, as far as the Mojo engine goes. A demo here has the same number and the same story as its twins, and the same checks where the engines agree. Its README says where they differ.
+Runnable Mojo examples for [Datalium Strata](https://github.com/datalium/strata), the type-safe agentic AI orchestration framework, built on the experimental Mojo engine [`strata-mojo`](https://github.com/datalium/strata-mojo) (`v0.6.0`). They are the Mojo twins of the [Rust](https://github.com/datalium/strata-demos-rust) and [.NET](https://github.com/datalium/strata-demos-dotnet) demos, as far as the Mojo engine goes. A demo here has the same number and the same story as its twins, and the same checks where the engines agree. Its README says where they differ.
 
 > **Experimental preview, not supported.** The Mojo engine isn't covered by Strata's 1.x stability promise, and its API may change in any version. These demos move with it, one engine release at a time.
 
@@ -14,8 +14,8 @@ Runnable Mojo examples for [Datalium Strata](https://github.com/datalium/strata)
 ## Getting started
 
 ```bash
-git clone https://github.com/datalium/strata-mojo-demos-preview.git
-cd strata-mojo-demos-preview
+git clone https://github.com/datalium/strata-mojo-demos.git
+cd strata-mojo-demos
 pixi install
 pixi run demo          # every demo, in order
 pixi run demo 04       # one demo, by its number or folder name
@@ -31,7 +31,7 @@ VS Code's Mojo extension doesn't know where the demos get the engine, so until i
 
 ```jsonc
 {
-  "mojo.lsp.includeDirs": ["/absolute/path/to/strata-mojo-demos-preview/.strata-mojo/v0.6.0"]
+  "mojo.lsp.includeDirs": ["/absolute/path/to/strata-mojo-demos/.strata-mojo/v0.6.0"]
 }
 ```
 
@@ -39,25 +39,25 @@ Then run **Developer: Restart the Mojo LSP Server** from the command palette (or
 
 ## The engine
 
-Mojo has no package registry the demos can pin to, the way the Rust demos pin `datalium-strata = "=1.0.0"`. So `pixi.toml` pins a tag of `strata-mojo-preview`:
+Mojo has no package registry the demos can pin to, the way the Rust demos pin `datalium-strata = "=1.0.0"`. So `pixi.toml` pins a tag of `strata-mojo`:
 
 ```toml
 [activation.env]
 STRATA_MOJO_VERSION = "v0.6.0"
 ```
 
-`scripts/engine.sh` clones that tag once into `.strata-mojo/<tag>/`, which git ignores, and `pixi run demo` compiles each demo with it on the import path (`mojo run -I .strata-mojo/v0.6.0 ...`). It clones from:
+`scripts/engine.sh` clones that tag once into `.strata-mojo/<tag>/`, which git ignores, and `pixi run demo` builds each demo with it on the import path (`mojo build -I .strata-mojo/v0.6.0 ...`), then runs it. It clones from:
 
 1. `STRATA_MOJO_REPO`, if it is set;
-2. otherwise `../strata-mojo-preview`, if that checkout is beside this repo (run `git fetch --tags` in it first);
+2. otherwise `../strata-mojo`, if that checkout is beside this repo (run `git fetch --tags` in it first);
 3. otherwise GitHub.
 
-Moving to a new engine version is a deliberate edit to `pixi.toml`, with every demo run again. To try the demos against an unreleased change, point `STRATA_MOJO_PATH` at an engine checkout for one session (`STRATA_MOJO_PATH=../strata-mojo-preview pixi run demo`), and don't commit anything that needs it.
+Moving to a new engine version is a deliberate edit to `pixi.toml`, with every demo run again. To try the demos against an unreleased change, point `STRATA_MOJO_PATH` at an engine checkout for one session (`STRATA_MOJO_PATH=../strata-mojo pixi run demo`), and don't commit anything that needs it.
 
 ## Structure
 
 ```
-strata-mojo-demos-preview/
+strata-mojo-demos/
 ├── pixi.toml        # Mojo 1.3, and the engine's tag
 ├── scripts/         # engine.sh (fetches the engine), demo.sh (runs demos)
 └── demos/
@@ -66,11 +66,15 @@ strata-mojo-demos-preview/
     └── ...
 ```
 
-[demos/README.md](demos/README.md) lists the demos. The numbers have gaps: a demo is here only once the Mojo engine can tell its story. The rest need what the engine doesn't have yet, such as tools and model calls (the engine's [CHANGELOG](https://github.com/datalium/strata-mojo-preview/blob/main/CHANGELOG.md) lists what 0.5.0 leaves out).
+[demos/README.md](demos/README.md) lists the demos. The numbers have gaps: a demo is here only once the Mojo engine can tell its story. The rest need what the engine doesn't have yet, such as tools and model calls (the engine's [CHANGELOG](https://github.com/datalium/strata-mojo/blob/main/CHANGELOG.md) lists what 0.6.0 leaves out).
 
 **Note on LLMs:** Strata is orchestration infrastructure: the graph engine, checkpoints, human-in-the-loop. The "intelligence" is bring-your-own. Every demo's node logic is deterministic, so the demos run offline with no API keys.
 
 **Note on handlers:** Mojo 1.3 keeps a function in a list only when it captures nothing (its capturing closures are each a type of their own, which a graph can't hold), so a node's handler, an edge's condition, a branch and a reducer are plain functions, and what they need comes in the state. Where a Rust demo uses a closure, the Mojo twin uses a named function.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md): the rules every demo follows, and how to sign your commits. Report a security issue privately, as [SECURITY.md](SECURITY.md) says.
 
 ## License
 
