@@ -5,6 +5,8 @@
 #   pixi run demo 04                   one demo, by its number or folder name
 #   pixi run demo 01 07                several
 #   pixi run demo 09 -- freeze <path>  one demo, with arguments for it
+#   pixi run demo --build-only         build every demo, run none
+#   STRATA_DEMO_JOBS=2 pixi run demo   build two at a time (default: one per core)
 #
 # Each demo is one program, demos/NN-name/main.mojo, that checks its own claims and exits non-zero
 # when one is false. A demo that takes arguments lists, in its folder's `runs` file, the runs
@@ -13,10 +15,19 @@
 # Each demo is built, then run, rather than `mojo run`: a demo can end while a thread the engine
 # gave up on still runs, and `mojo run` frees the compiled code under it when main returns, which
 # crashes the program after its checks passed (Mojo 1.3). A built program exits cleanly.
+#
+# Building takes most of the time, so the demos are built several at a time, each into its own
+# log. They then run one at a time, in order: their timing checks stay honest.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
 engine="$(bash scripts/engine.sh)" || exit 1
+
+build_only=false
+if [ "${1:-}" = "--build-only" ]; then
+  build_only=true
+  shift
+fi
 
 names=()
 program_args=()
@@ -56,6 +67,13 @@ fi
 bin="$(mktemp -d)"
 trap 'rm -rf "$bin"' EXIT
 
+# Build: each demo into $bin/<folder>, its compiler output into $bin/<folder>.log.
+jobs="${STRATA_DEMO_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}"
+printf '%s\n' "${files[@]}" | xargs -P "$jobs" -n 1 bash -c '
+  name="$(basename "$(dirname "$1")")"
+  mojo build -I "'"$engine"'" "$1" -o "'"$bin"'/$name" > "'"$bin"'/$name.log" 2>&1 || : > "'"$bin"'/$name.failed"
+' _
+
 failed=()
 for file in "${files[@]}"; do
   dir="$(dirname "$file")"
@@ -63,11 +81,14 @@ for file in "${files[@]}"; do
     echo "=== $dir"
   fi
   program="$bin/$(basename "$dir")"
-  if ! mojo build -I "$engine" "$file" -o "$program"; then
+  cat "$program.log"
+  if [ -e "$program.failed" ]; then
+    echo "couldn't build $file" >&2
     $explicit && exit 1
     failed+=("$dir")
     continue
   fi
+  $build_only && continue
   runs=()
   if $explicit; then
     runs=("${program_args[*]}")
