@@ -203,8 +203,17 @@ def gate_path() -> String:
 
 
 def remove_work_dir() raises:
+    """Removes the price service's files, once every lookup has finished. A map that gives up on
+    its items stops each at its current node, and the engine stops waiting for that node's lookup
+    without stopping it: a fatal item (scenario 3a) can leave a sibling's lookup still running
+    after the run returned."""
     if not exists(work_dir()):
         return
+    var started = perf_counter_ns()
+    while len(files("inflight-")) > 0:
+        if perf_counter_ns() - started > PATIENCE_NS:
+            fail("expected every price lookup to finish")
+        sleep(0.001)
     for name in listdir(work_dir()):
         remove(work_dir() + "/" + name)
     rmdir(work_dir())
