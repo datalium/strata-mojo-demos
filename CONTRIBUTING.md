@@ -20,7 +20,7 @@ pixi run demo      # every demo; or: pixi run demo 04
 ## Rules every demo follows
 
 - **It has twins.** Each demo is the Mojo twin of the Rust and .NET demo with the same number ([`strata-demos-rust`](https://github.com/datalium/strata-demos-rust), [`strata-demos-dotnet`](https://github.com/datalium/strata-demos-dotnet)): the same story, scenarios and sample data, and the same checks where the engines agree. Where the Mojo engine differs, its README says so in "Where it differs from the twins". A number is added only once the engine can tell its story. Demo 09 hands threads to and from the twins, so don't change what crosses the wire (thread ids, state field names, default paths, mode names) on one side only.
-- **It checks its own claims.** A demo exits non-zero when a check fails, and its README shows the output of a real run.
+- **It checks its own claims.** A demo exits non-zero when a check fails, and its README shows the output of a real run. A check on the clock bounds a time from below, and from above only by what its claim needs: CI's machines can be much slower than yours.
 - **It runs offline.** No live model calls: node logic is deterministic, with no API keys and no network.
 - **It is one file**, `demos/NN-name/main.mojo`, importing the engine from `strata` (`from strata import StateGraph`).
 - **It builds against a released engine:** the tag `pixi.toml` pins. Moving to a new engine version is its own change, with every demo run again.
