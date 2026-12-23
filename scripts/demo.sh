@@ -7,7 +7,6 @@
 #   pixi run demo 09 -- freeze <path>  one demo, with arguments for it
 #   pixi run demo --build-only         build every demo, run none
 #   STRATA_DEMO_JOBS=2 pixi run demo   build two at a time (default: one per core)
-#   STRATA_MOJO_OPT=3 pixi run demo    build optimized, as `mojo build` does by default
 #
 # Each demo is one program, demos/NN-name/main.mojo, that checks its own claims and exits non-zero
 # when one is false. A demo that takes arguments lists, in its folder's `runs` file, the runs
@@ -19,9 +18,6 @@
 #
 # Building takes most of the time, so the demos are built several at a time, each into its own
 # log. They then run one at a time, in order: their timing checks stay honest.
-#
-# They are built without optimization (-O0) unless STRATA_MOJO_OPT says otherwise: optimizing takes
-# most of a build's time, and no demo needs fast code. CI builds them at -O3 once a week.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -73,10 +69,9 @@ trap 'rm -rf "$bin"' EXIT
 
 # Build: each demo into $bin/<folder>, its compiler output into $bin/<folder>.log.
 jobs="${STRATA_DEMO_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}"
-opt="${STRATA_MOJO_OPT:-0}"
 printf '%s\n' "${files[@]}" | xargs -P "$jobs" -n 1 bash -c '
   name="$(basename "$(dirname "$1")")"
-  mojo build -I "'"$engine"'" --optimization-level '"$opt"' "$1" -o "'"$bin"'/$name" > "'"$bin"'/$name.log" 2>&1 || : > "'"$bin"'/$name.failed"
+  mojo build -I "'"$engine"'" "$1" -o "'"$bin"'/$name" > "'"$bin"'/$name.log" 2>&1 || : > "'"$bin"'/$name.failed"
 ' _
 
 failed=()

@@ -2,22 +2,19 @@
 # systems Mojo runs on (Windows runs it in WSL, which is Linux). The first run of a demo fetches
 # the engine tag pixi.toml pins from datalium/strata-mojo.
 #
-# - A pull request builds unoptimized (-O0) and runs only what it changed: the demos whose folders
+# - A pull request runs only what it changed: the demos whose folders
 #   it touched, or every demo when it changes anything else (scripts, pixi, CI), and nothing when
 #   it changes only docs. The checks report either way, so the ruleset can merge it.
 # - The ruleset merges a pull request only when it is up to date with main and its checks passed,
 #   so a push to main runs no demos. It builds them, to refresh Mojo's build cache, which pull
 #   requests restore: Mojo caches each function it compiles, so a change recompiles only what it
 #   touched.
-# - Once a week, every demo runs optimized (-O3), for what only an optimized build shows.
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: '30 4 * * 1' # Mondays, 04:30 UTC
   workflow_dispatch:
 
 permissions:
@@ -30,8 +27,6 @@ concurrency:
 env:
   # The strata CLI release demo 14 uses.
   STRATA_CLI_TAG: v1.0.0
-  # -O3 on the weekly run, -O0 otherwise.
-  STRATA_MOJO_OPT: ${{ github.event_name == 'schedule' && '3' || '0' }}
 
 jobs:
   demos:
@@ -98,8 +93,8 @@ jobs:
         if: steps.changes.outputs.code == 'true'
         with:
           path: .pixi/envs/default/share/max/cache/.mojo_cache
-          key: mojo-${{ runner.os }}-O${{ env.STRATA_MOJO_OPT }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
-          restore-keys: mojo-${{ runner.os }}-O${{ env.STRATA_MOJO_OPT }}-${{ hashFiles('pixi.lock') }}-
+          key: mojo-${{ runner.os }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
+          restore-keys: mojo-${{ runner.os }}-${{ hashFiles('pixi.lock') }}-
 
       - name: Format
         if: steps.changes.outputs.code == 'true'
@@ -153,8 +148,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .pixi/envs/default/share/max/cache/.mojo_cache
-          key: mojo-${{ runner.os }}-O${{ env.STRATA_MOJO_OPT }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
-          restore-keys: mojo-${{ runner.os }}-O${{ env.STRATA_MOJO_OPT }}-${{ hashFiles('pixi.lock') }}-
+          key: mojo-${{ runner.os }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
+          restore-keys: mojo-${{ runner.os }}-${{ hashFiles('pixi.lock') }}-
 
       # The cache keeps what every past version compiled. Past 2 GB, start it again from empty.
       - name: Trim the cache
