@@ -1,11 +1,14 @@
 # Checks the format and runs every demo, on Linux and on macOS with Apple silicon: the two
 # systems Mojo runs on (Windows runs it in WSL, which is Linux). The first run of a demo fetches
 # the engine tag pixi.toml pins from datalium/strata-mojo.
+#
+# Only pull requests run it: the ruleset merges one only when it is up to date with main and the
+# checks passed, so main gets exactly what was tested, and a run on main would repeat it.
+# Each run keeps Mojo's build cache for the PR's next push or re-run: Mojo caches each function it
+# compiles, so with it a change recompiles only what it touched.
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -45,6 +48,13 @@ jobs:
           pixi-version: v0.87.0
           locked: true
           cache: true
+
+      # Mojo's build cache, from this PR's last run.
+      - uses: actions/cache@v4
+        with:
+          path: .pixi/envs/default/share/max/cache/.mojo_cache
+          key: mojo-${{ runner.os }}-${{ hashFiles('pixi.lock') }}-${{ github.sha }}
+          restore-keys: mojo-${{ runner.os }}-${{ hashFiles('pixi.lock') }}-
 
       - name: Format
         run: |
