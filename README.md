@@ -2,7 +2,7 @@
 
 Runnable Mojo examples for [Datalium Strata](https://github.com/datalium/strata), the type-safe agentic AI orchestration framework, built on the experimental Mojo engine [`strata-mojo`](https://github.com/datalium/strata-mojo) (`v0.6.0`). They are the Mojo twins of the [Rust](https://github.com/datalium/strata-demos-rust) and [.NET](https://github.com/datalium/strata-demos-dotnet) demos, as far as the Mojo engine goes. A demo here has the same number and the same story as its twins, and the same checks where the engines agree. Its README says where they differ.
 
-> **Experimental preview, not supported.** The Mojo engine isn't covered by Strata's 1.x stability promise, and its API may change in any version. These demos move with it, one engine release at a time.
+> **Experimental, not supported.** The Mojo engine isn't covered by Strata's 1.x stability promise, and its API may change in any version. These demos move with it, one engine release at a time.
 
 ## Prerequisites
 
