@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository.
 
 Mojo demos for [Datalium Strata](https://github.com/datalium/strata), on the experimental Mojo engine `strata-mojo` (checked out beside this repo as `../strata-mojo`). Each demo is the Mojo twin of the Rust and .NET demo with the same number (`../strata-demos-rust`, `../strata-demos-dotnet`): same story, same scenarios, the same checks where the engines agree. A number is added only once the Mojo engine can tell its story. See [README.md](README.md) for the wiring and [demos/README.md](demos/README.md) for the list.
 
-It is an experimental preview, like the engine: not covered by Strata's 1.x promise.
+It is experimental, like the engine (never "preview": strata-management ADR-0007): not covered by Strata's 1.x promise.
 
 ## Running things
 
